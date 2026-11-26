@@ -214,7 +214,7 @@
         /* EDITOR DE PLANTILLA DE RECIBO */
         #textoPlantillaRecibo { width: 100%; min-height: 230px; background: #0f172a; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.82rem; line-height: 1.45; resize: vertical; }
 
-        #textoMensajeSeguimiento, #textoVistaPreviaSeguimiento { width: 100%; min-height: 170px; background: #0f172a; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.82rem; line-height: 1.45; resize: vertical; }
+        #textoMensajeSeguimiento, #textoVistaPreviaSeguimiento, #textoVistaPreviaRecibo { width: 100%; min-height: 170px; background: #0f172a; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.82rem; line-height: 1.45; resize: vertical; }
 
         /* NAVEGACIÓN POR SECCIONES */
         .vista { display: none; }
@@ -390,8 +390,12 @@
     <div class="card">
         <h2>
             <span>Resumen General</span>
-            <button class="btn-ws" onclick="exportarResumenWhatsApp()">📤 Reporte WhatsApp</button>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn-restore" id="btnTasaCambio" onclick="abrirModalTasa()">💱 Tasa: sin configurar</button>
+                <button class="btn-ws" onclick="exportarResumenWhatsApp()">📤 Reporte WhatsApp</button>
+            </div>
         </h2>
+        <p id="avisoTasa" style="display:none; color:#fde047; font-size:0.8rem; margin: 8px 0 0;"></p>
         <div class="stats-grid">
             <div class="stat-box"><span id="totalAgendados">0</span><label>Agendados</label></div>
             <div class="stat-box"><span id="totalAtendidos">0</span><label>Atendidos</label></div>
@@ -473,10 +477,58 @@
         </div>
         <div class="modal-body">
             <textarea id="textoPlantillaRecibo" spellcheck="false"></textarea>
+            <small style="color: var(--text-muted); font-size: 0.72rem; display: block; margin-top: 6px;">
+                Variables: <strong>{cliente} {fecha} {monto} {abono} {resta} {detalle_pago}</strong> y, si configuras la tasa, <strong>{monto_bs} {abono_bs} {resta_bs} {tasa} {fecha_tasa} {tasa_abono} {fecha_tasa_abono} {linea_tasa}</strong>. Las de bolívares se omiten si no hay tasa guardada. En pagos completos se usa la tasa guardada al cobrar; en abonos, la parte abonada conserva su tasa y el restante usa la vigente.
+            </small>
         </div>
         <div class="btn-group">
             <button class="btn-restore" onclick="restablecerPlantillaRecibo()">♻️ Original</button>
             <button class="btn-primary" onclick="guardarPlantillaRecibo()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CONFIGURACIÓN DE TASA DE CAMBIO -->
+<div class="modal-overlay" id="modalTasa">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>💱 Tasa de cambio</h3>
+            <button class="modal-close" onclick="cerrarModalTasa()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0;">
+                Escribe cuántos bolívares equivale 1 dólar. Se guardará con la fecha de hoy; al cambiar de día la app te avisará para actualizarla.
+            </p>
+            <div class="form-group">
+                <label>Bolívares por 1 dólar (Bs/$)</label>
+                <input type="number" id="tasaCambioInput" class="input-destacado" min="0.01" step="0.01" inputmode="decimal" placeholder="Ej. 35">
+            </div>
+            <p id="lblFechaTasa" style="color: var(--text-muted); font-size: 0.8rem; text-align: center; margin: 8px 0 0;"></p>
+        </div>
+        <div class="btn-group">
+            <button class="btn-restore" onclick="limpiarTasa()">♻️ Limpiar</button>
+            <button class="btn-primary" onclick="guardarTasa()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL VISTA PREVIA DEL RECIBO -->
+<div class="modal-overlay" id="modalVistaPreviaRecibo">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>📱 Revisar recibo</h3>
+            <button class="modal-close" onclick="cerrarVistaPreviaRecibo()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p id="lblVistaPreviaReciboDestino" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0;"></p>
+            <div class="form-group">
+                <label>Mensaje para WhatsApp (puedes ajustarlo antes de enviar)</label>
+                <textarea id="textoVistaPreviaRecibo" spellcheck="false"></textarea>
+            </div>
+        </div>
+        <div class="btn-group">
+            <button class="btn-restore" onclick="cerrarVistaPreviaRecibo()">Cancelar</button>
+            <button class="btn-primary" onclick="enviarVistaPreviaRecibo()">📱 Enviar por WhatsApp</button>
         </div>
     </div>
 </div>
@@ -605,6 +657,17 @@
     let idRegistroFotoActual = null;
     let clienteNombreGaleriaActual = '';
 
+    const CLAVE_TASA = 'barberia_tasa_v1';
+    let tasaCambio = (() => {
+        try {
+            const datos = JSON.parse(localStorage.getItem(CLAVE_TASA));
+            const valor = parseFloat(datos && datos.valor);
+            const fecha = datos && typeof datos.fechaISO === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(datos.fechaISO) ? datos.fechaISO : '';
+            if (isFinite(valor) && valor > 0 && fecha) return { valor: valor, fechaISO: fecha };
+        } catch (e) {}
+        return null;
+    })();
+
     const avatarDefaultSVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 24 24' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
 
     const escHtml = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -612,6 +675,41 @@
 
     function aFechaLocalISO(fecha) {
         return `${fecha.getFullYear()}-${pad2(fecha.getMonth() + 1)}-${pad2(fecha.getDate())}`;
+    }
+
+    const formateadorBs = new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function formatearNumero(valor) {
+        return formateadorBs.format(Number(valor) || 0);
+    }
+    function fechaTasaLegible(iso) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+        const partes = iso.split('-');
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+    function tasaActualSnapshot() {
+        return tasaCambio ? { valor: tasaCambio.valor, fechaISO: tasaCambio.fechaISO } : null;
+    }
+    function equivalenciaBs(montoUSD, tasa = tasaCambio) {
+        if (!tasa) return '';
+        return ` ≈ Bs ${formatearNumero((Number(montoUSD) || 0) * tasa.valor)}`;
+    }
+    function lineaTasaRecibo(tasa = tasaCambio) {
+        if (!tasa) return '';
+        return `\n💱 Tasa: ${formatearNumero(tasa.valor)} Bs/$ (${fechaTasaLegible(tasa.fechaISO)})`;
+    }
+    function lineaTasaParaRecibo(r, tasaPago) {
+        if (r && r.estadoPago === 'Pagado') {
+            return lineaTasaRecibo(tasaPago || tasaCambio);
+        }
+        if (r && r.estadoPago === 'Abono' && r.abonoTasa && tasaCambio &&
+            (r.abonoTasa.valor !== tasaCambio.valor || r.abonoTasa.fechaISO !== tasaCambio.fechaISO)) {
+            return `\n💱 Tasa abono: ${formatearNumero(r.abonoTasa.valor)} (${fechaTasaLegible(r.abonoTasa.fechaISO)}) · restante: ${formatearNumero(tasaCambio.valor)} (${fechaTasaLegible(tasaCambio.fechaISO)})`;
+        }
+        return lineaTasaRecibo(tasaCambio);
+    }
+    function lineaTasaReporte() {
+        if (!tasaCambio) return '';
+        return `💱 *Tasa usada:* ${formatearNumero(tasaCambio.valor)} Bs/$ (${fechaTasaLegible(tasaCambio.fechaISO)})\n`;
     }
 
     let _generadorId = Date.now();
@@ -626,9 +724,9 @@
         '',
         '👤 *Cliente:* {cliente}',
         '📅 *Fecha:* {fecha}',
-        '💰 *Precio Servicio:* ${monto}',
+        '💰 *Precio Servicio:* ${monto}{monto_bs}',
         '',
-        '{detalle_pago}',
+        '{detalle_pago}{linea_tasa}',
         '',
         '💳 *DATOS DE PAGO MÓVIL*',
         '🪪 Cedula: V-29.727.652',
@@ -926,10 +1024,12 @@
         // Ajustar lógica del estado de pago si el precio cambia
         if (r.estadoPago === 'Pagado') {
             r.abono = nuevoMonto;
+            if (!r.tasaPago) r.tasaPago = tasaActualSnapshot();
         } else if (r.estadoPago === 'Abono') {
             if (r.abono >= nuevoMonto) {
                 r.estadoPago = 'Pagado';
                 r.abono = nuevoMonto;
+                r.tasaPago = tasaActualSnapshot();
             }
         }
 
@@ -1010,6 +1110,15 @@
                     try {
                         localStorage.setItem('barberia_seguimiento_max_dias', String(maxDiasSeguimiento));
                     } catch (e) {}
+                }
+
+                if (datos.tasaCambio) {
+                    const valorTasa = parseFloat(datos.tasaCambio.valor);
+                    const fechaTasa = datos.tasaCambio.fechaISO;
+                    if (isFinite(valorTasa) && valorTasa > 0 && typeof fechaTasa === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fechaTasa)) {
+                        tasaCambio = { valor: valorTasa, fechaISO: fechaTasa };
+                        try { localStorage.setItem(CLAVE_TASA, JSON.stringify(tasaCambio)); } catch (e) {}
+                    }
                 }
 
                 guardar();
@@ -1125,6 +1234,66 @@
         document.getElementById('textoPlantillaRecibo').value = PLANTILLA_RECIBO_DEFAULT;
     }
 
+    /* CONFIGURACIÓN DE TASA DE CAMBIO */
+    function tasaEsDeHoy() {
+        return !!(tasaCambio && tasaCambio.fechaISO === aFechaLocalISO(new Date()));
+    }
+
+    function actualizarBotonTasa() {
+        const btn = document.getElementById('btnTasaCambio');
+        if (!btn) return;
+        btn.textContent = tasaCambio
+            ? `💱 Tasa: ${formatearNumero(tasaCambio.valor)} Bs/$ (${tasaEsDeHoy() ? 'hoy' : fechaTasaLegible(tasaCambio.fechaISO)})`
+            : '💱 Tasa: sin configurar';
+    }
+
+    function actualizarAvisoTasa() {
+        const aviso = document.getElementById('avisoTasa');
+        if (!aviso) return;
+        if (tasaCambio && !tasaEsDeHoy()) {
+            aviso.innerHTML = `⚠️ La tasa guardada es del ${fechaTasaLegible(tasaCambio.fechaISO)}. Si cambió hoy, <button type="button" style="background:none;border:none;color:#fde047;text-decoration:underline;cursor:pointer;font-size:inherit;padding:0;" onclick="abrirModalTasa()">actualízala</button>. Los mensajes saldrán con esa fecha.`;
+            aviso.style.display = 'block';
+        } else {
+            aviso.innerHTML = '';
+            aviso.style.display = 'none';
+        }
+    }
+
+    function abrirModalTasa() {
+        document.getElementById('tasaCambioInput').value = tasaCambio ? String(tasaCambio.valor) : '';
+        document.getElementById('lblFechaTasa').textContent = `Se guardará con la fecha de hoy: ${aFechaLocalISO(new Date())}`;
+        document.getElementById('modalTasa').style.display = 'flex';
+    }
+
+    function cerrarModalTasa() {
+        document.getElementById('modalTasa').style.display = 'none';
+    }
+
+    function guardarTasa() {
+        const valor = parseFloat(document.getElementById('tasaCambioInput').value.trim().replace(',', '.'));
+        if (!isFinite(valor) || valor <= 0) {
+            alert('Escribe una tasa válida (mayor que 0).');
+            return;
+        }
+        tasaCambio = { valor: Math.round(valor * 100) / 100, fechaISO: aFechaLocalISO(new Date()) };
+        try { localStorage.setItem(CLAVE_TASA, JSON.stringify(tasaCambio)); } catch (e) {}
+        cerrarModalTasa();
+        actualizarBotonTasa();
+        actualizarAvisoTasa();
+        render();
+        alert('✅ Tasa guardada con la fecha de hoy.');
+    }
+
+    function limpiarTasa() {
+        if (!confirm('¿Quitar la tasa guardada? Los mensajes volverán a mostrar solo dólares.')) return;
+        tasaCambio = null;
+        try { localStorage.removeItem(CLAVE_TASA); } catch (e) {}
+        cerrarModalTasa();
+        actualizarBotonTasa();
+        actualizarAvisoTasa();
+        render();
+    }
+
     /* DESCARGAR BASE DE DATOS JSON */
     function descargarBaseDeDatosJSON() {
         if (registros.length === 0 && clientesBD.length === 0) {
@@ -1138,6 +1307,7 @@
             plantillaRecibo: plantillaRecibo,
             plantillaSeguimiento: plantillaSeguimiento,
             maxDiasSeguimiento: maxDiasSeguimiento,
+            tasaCambio: tasaCambio,
             clientes: clientesBD,
             registros: registros
         };
@@ -1592,6 +1762,8 @@
             monto: monto,
             abono: abono,
             estadoPago: estadoPagoSeleccionadoForm,
+            tasaPago: estadoPagoSeleccionadoForm === 'Pagado' ? tasaActualSnapshot() : null,
+            abonoTasa: estadoPagoSeleccionadoForm === 'Abono' && abono > 0 ? tasaActualSnapshot() : null,
             atendido: tipo === 'Sin Agenda'
         };
 
@@ -1619,20 +1791,25 @@
                 if (val >= r.monto) {
                     r.estadoPago = 'Pagado';
                     r.abono = r.monto;
+                    r.tasaPago = tasaActualSnapshot();
                 } else if (val > 0) {
                     r.estadoPago = 'Abono';
                     r.abono = val;
+                    r.abonoTasa = tasaActualSnapshot();
                 }
             }
         } else if (r.estadoPago === 'Abono') {
             if (confirm(`El cliente ya abonó $${r.abono}. Restan $${(r.monto - r.abono).toFixed(2)}.\n\n¿Marcar como PAGO COMPLETO (100%)?`)) {
                 r.estadoPago = 'Pagado';
                 r.abono = r.monto;
+                r.tasaPago = tasaActualSnapshot();
             }
         } else {
             if (confirm(`¿Revertir estado de pago a SIN PAGO (Pendiente)?`)) {
                 r.estadoPago = 'Pendiente';
                 r.abono = 0;
+                r.tasaPago = null;
+                r.abonoTasa = null;
             }
         }
         guardar();
@@ -1714,11 +1891,26 @@
         const montoVal = r.monto || 0;
         const restaVal = Math.max(0, montoVal - abonoVal);
 
+        // Registros antiguos: congelan la tasa la primera vez que se genera su recibo
+        let cambioTasaGuardado = false;
+        if (r.estadoPago === 'Pagado' && !r.tasaPago && tasaCambio) {
+            r.tasaPago = tasaActualSnapshot();
+            cambioTasaGuardado = true;
+        }
+        if (r.estadoPago === 'Abono' && !r.abonoTasa && tasaCambio) {
+            r.abonoTasa = tasaActualSnapshot();
+            cambioTasaGuardado = true;
+        }
+        if (cambioTasaGuardado) guardar();
+
+        const tasaPago = r.estadoPago === 'Pagado' ? (r.tasaPago || tasaCambio) : tasaCambio;
+        const tasaAbono = r.abonoTasa || tasaCambio;
+
         let detallePago = '';
         if (r.estadoPago === 'Pagado') {
             detallePago = `✅ *PAGO COMPLETO (100%)*`;
         } else if (r.estadoPago === 'Abono') {
-            detallePago = `🟡 *ABONADO:* $${abonoVal.toFixed(2)}\n📌 *RESTA POR PAGAR:* $${restaVal.toFixed(2)}`;
+            detallePago = `🟡 *ABONADO:* $${abonoVal.toFixed(2)}${equivalenciaBs(abonoVal, tasaAbono)}\n📌 *RESTA POR PAGAR:* $${restaVal.toFixed(2)}${equivalenciaBs(restaVal, tasaCambio)}`;
         } else {
             detallePago = `❌ *PENDIENTE DE PAGO*`;
         }
@@ -1729,9 +1921,41 @@
             .replaceAll('{monto}', montoVal.toFixed(2))
             .replaceAll('{abono}', abonoVal.toFixed(2))
             .replaceAll('{resta}', restaVal.toFixed(2))
+            .replaceAll('{monto_bs}', equivalenciaBs(montoVal, tasaPago))
+            .replaceAll('{abono_bs}', equivalenciaBs(abonoVal, tasaAbono))
+            .replaceAll('{resta_bs}', equivalenciaBs(restaVal, tasaCambio))
+            .replaceAll('{tasa}', tasaPago ? formatearNumero(tasaPago.valor) : '')
+            .replaceAll('{fecha_tasa}', tasaPago ? fechaTasaLegible(tasaPago.fechaISO) : '')
+            .replaceAll('{tasa_abono}', r.abonoTasa ? formatearNumero(r.abonoTasa.valor) : '')
+            .replaceAll('{fecha_tasa_abono}', r.abonoTasa ? fechaTasaLegible(r.abonoTasa.fechaISO) : '')
+            .replaceAll('{linea_tasa}', lineaTasaParaRecibo(r, tasaPago))
             .replaceAll('{detalle_pago}', detallePago);
 
-        abrirWhatsAppMensaje(r.telefono, texto, r.nombre);
+        const modal = document.getElementById('modalVistaPreviaRecibo');
+        document.getElementById('lblVistaPreviaReciboDestino').textContent = r.telefono
+            ? `Para: ${r.nombre || 'Cliente'} — ${r.telefono}`
+            : `Para: ${r.nombre || 'Cliente'} (sin teléfono guardado)`;
+        document.getElementById('textoVistaPreviaRecibo').value = texto;
+        modal.dataset.nombre = r.nombre || '';
+        modal.dataset.telefono = r.telefono || '';
+        modal.style.display = 'flex';
+    }
+
+    function cerrarVistaPreviaRecibo() {
+        document.getElementById('modalVistaPreviaRecibo').style.display = 'none';
+    }
+
+    function enviarVistaPreviaRecibo() {
+        const texto = document.getElementById('textoVistaPreviaRecibo').value.trim();
+        if (!texto) {
+            alert('El mensaje está vacío.');
+            return;
+        }
+        const modal = document.getElementById('modalVistaPreviaRecibo');
+        const nombre = modal.dataset.nombre || '';
+        const telefono = modal.dataset.telefono || '';
+        cerrarVistaPreviaRecibo();
+        abrirWhatsAppMensaje(telefono, texto, nombre);
     }
 
     function exportarResumenWhatsApp() {
@@ -1753,7 +1977,8 @@
         texto += `*${titulo}*\n`;
         texto += `--------------------------------\n`;
         texto += `✂️ *Atenciones Atendidas:* ${atendidos}\n`;
-        texto += `💵 *Dinero Recaudado:* $${totalRecaudado.toFixed(2)}\n`;
+        texto += `💵 *Dinero Recaudado:* $${totalRecaudado.toFixed(2)}${equivalenciaBs(totalRecaudado)}\n`;
+        texto += lineaTasaReporte();
         texto += `👥 *Clientes en Base de Datos:* ${clientesBD.length}\n`;
         texto += `--------------------------------\n`;
         texto += `Generado el ${new Date().toLocaleDateString()}`;
@@ -2379,7 +2604,12 @@
         document.getElementById('totalAgendados').innerText = agendados;
         document.getElementById('totalSinAgenda').innerText = sinAgenda;
         document.getElementById('totalAtendidos').innerText = atendidos;
-        document.getElementById('totalRecaudado').innerText = `$${totalRecaudado.toFixed(2)}`;
+        const totalBsHTML = tasaCambio
+            ? '<br><small style="font-size:0.75rem; font-weight:normal; color:var(--text-muted);">≈ Bs ' + formatearNumero(totalRecaudado * tasaCambio.valor) + '</small>'
+            : '';
+        document.getElementById('totalRecaudado').innerHTML = '$' + totalRecaudado.toFixed(2) + totalBsHTML;
+        actualizarBotonTasa();
+        actualizarAvisoTasa();
 
         if (registrosMostrados.length === 0) {
             lista.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:0.9rem;">No hay registros para mostrar con los filtros actuales.</p>';
