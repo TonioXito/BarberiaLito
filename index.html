@@ -261,9 +261,11 @@
             <span>Agendar o Registrar Cita</span>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="btn-horario-header" onclick="abrirModalHorario()">🕐 Horario</button>
+                <button type="button" class="btn-restore" id="btnTasaCambio" onclick="abrirModalTasa()">💱 Tasa: sin configurar</button>
                 <button type="button" class="btn-agenda-header" onclick="abrirModalAgenda()">📖 Agenda</button>
             </div>
         </h2>
+        <p id="avisoTasa" style="display:none; color:#fde047; font-size:0.8rem; margin: 8px 0 0;"></p>
         
         <div class="form-group">
             <label>Nombre del Cliente</label>
@@ -390,12 +392,8 @@
     <div class="card">
         <h2>
             <span>Resumen General</span>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <button type="button" class="btn-restore" id="btnTasaCambio" onclick="abrirModalTasa()">💱 Tasa: sin configurar</button>
-                <button class="btn-ws" onclick="exportarResumenWhatsApp()">📤 Reporte WhatsApp</button>
-            </div>
+            <button class="btn-ws" onclick="exportarResumenWhatsApp()">📤 Reporte WhatsApp</button>
         </h2>
-        <p id="avisoTasa" style="display:none; color:#fde047; font-size:0.8rem; margin: 8px 0 0;"></p>
         <div class="stats-grid">
             <div class="stat-box"><span id="totalAgendados">0</span><label>Agendados</label></div>
             <div class="stat-box"><span id="totalAtendidos">0</span><label>Atendidos</label></div>
