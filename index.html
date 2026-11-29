@@ -707,11 +707,6 @@
         }
         return lineaTasaRecibo(tasaCambio);
     }
-    function lineaTasaReporte() {
-        if (!tasaCambio) return '';
-        return `💱 *Tasa usada:* ${formatearNumero(tasaCambio.valor)} Bs/$ (${fechaTasaLegible(tasaCambio.fechaISO)})\n`;
-    }
-
     let _generadorId = Date.now();
     function generarId() {
         return ++_generadorId;
@@ -1978,7 +1973,6 @@
         texto += `--------------------------------\n`;
         texto += `✂️ *Atenciones Atendidas:* ${atendidos}\n`;
         texto += `💵 *Dinero Recaudado:* $${totalRecaudado.toFixed(2)}${equivalenciaBs(totalRecaudado)}\n`;
-        texto += lineaTasaReporte();
         texto += `👥 *Clientes en Base de Datos:* ${clientesBD.length}\n`;
         texto += `--------------------------------\n`;
         texto += `Generado el ${new Date().toLocaleDateString()}`;
