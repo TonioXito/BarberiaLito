@@ -151,6 +151,41 @@
         .tag-alerta-seguimiento { background: #7f1d1d; color: #fca5a5; padding: 2px 8px; border-radius: 10px; font-weight: bold; font-size: 0.75rem; }
         .tag-ok-seguimiento { background: #14532d; color: #86efac; padding: 2px 8px; border-radius: 10px; font-weight: bold; font-size: 0.75rem; }
 
+        /* PESTAÑAS INTERNAS DEL DIRECTORIO */
+        .tabs-clientes { display: flex; gap: 5px; overflow-x: auto; border-bottom: 1px solid var(--border); margin: 10px 0 12px; padding-bottom: 8px; }
+        .tab-cliente { flex: 0 0 auto; background: #0f172a; border: 1px solid var(--border); color: var(--text-muted); font-size: 0.72rem; font-weight: bold; padding: 8px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+        .tab-cliente.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .contenido-tab-clientes { display: none; }
+        .contenido-tab-clientes.active { display: block; }
+
+        /* BARRA DE HERRAMIENTAS DEL DIRECTORIO */
+        .barra-herramientas-clientes { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+        #buscarClientesDirectorio { width: 100%; background: #1e293b; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 10px; box-sizing: border-box; font-size: 0.82rem; }
+        .filtros-clientes { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; }
+        .filtro-cliente { flex: 0 0 auto; background: transparent; border: 1px solid var(--border); color: var(--text-muted); font-size: 0.7rem; font-weight: bold; padding: 6px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+        .filtro-cliente.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .orden-clientes { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; font-size: 0.72rem; color: var(--text-muted); }
+        .orden-clientes select { background: #1e293b; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 6px; font-size: 0.72rem; }
+
+        /* TARJETAS COMPACTAS */
+        .cliente-item-compacto { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
+        .avatar-cliente-compacto { width: 40px; height: 40px; }
+        .cliente-compacto-info { flex: 1; min-width: 0; }
+        .cliente-compacto-linea1 { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 0.82rem; }
+        .cliente-compacto-linea1 strong { color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cliente-compacto-linea1 small { color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; }
+        .cliente-compacto-linea2 { color: var(--text-muted); font-size: 0.7rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cliente-compacto-acciones { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .badge-cliente { font-size: 0.62rem; padding: 3px 6px; border-radius: 999px; font-weight: bold; white-space: nowrap; }
+        .btn-icono-cliente { background: #1e293b; border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; width: 28px; height: 28px; font-size: 0.75rem; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .btn-icono-cliente:hover { color: var(--text); border-color: var(--accent); }
+        .carga-clientes, .fin-clientes { text-align: center; color: var(--text-muted); font-size: 0.75rem; padding: 10px; }
+        .botones-respaldo { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+        @media (min-width: 520px) {
+            .lista-clientes-compacta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            .cliente-item-compacto { margin-bottom: 0; }
+        }
+
         /* PANELES DE SEGUIMIENTO Y RANKING */
         .panel-seguimiento { background: #271719; border: 1px solid #7f1d1d; border-radius: 8px; padding: 12px; }
         .panel-seguimiento.panel-ok { background: #10241a; border-color: #14532d; color: var(--text-muted); font-size: 0.85rem; text-align: center; }
@@ -405,26 +440,59 @@
 
     <!-- SECCIÓN: CLIENTES -->
     <section class="vista" id="vista-clientes">
-    <!-- ALERTAS DE SEGUIMIENTO Y RANKING DE FRECUENCIA -->
     <div class="card">
-        <div id="panelSeguimientos"></div>
-        <div id="panelTopClientes" class="bloque-ranking"></div>
-    </div>
+        <h2><span>👥 Clientes</span></h2>
+        <div class="tabs-clientes">
+            <button type="button" class="tab-cliente active" data-tab="tab-directorio" onclick="cambiarTabClientes('tab-directorio')">📇 Directorio</button>
+            <button type="button" class="tab-cliente" data-tab="tab-seguimientos" onclick="cambiarTabClientes('tab-seguimientos')">⏰ Seguimientos</button>
+            <button type="button" class="tab-cliente" data-tab="tab-ranking" onclick="cambiarTabClientes('tab-ranking')">🏆 Ranking</button>
+            <button type="button" class="tab-cliente" data-tab="tab-respaldo" onclick="cambiarTabClientes('tab-respaldo')">💾 Respaldo</button>
+        </div>
 
-    <!-- DIRECTORIO DE CLIENTES & RESPALDO DE BASE DE DATOS -->
-    <div class="card">
-        <h2>
-            <span>👥 Base de Datos & Respaldo</span>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <div id="tab-directorio" class="contenido-tab-clientes active">
+            <div class="barra-herramientas-clientes">
+                <input type="text" id="buscarClientesDirectorio" placeholder="🔍 Buscar cliente o teléfono..." oninput="alCambiarBusquedaClientes()">
+                <div class="filtros-clientes">
+                    <button type="button" class="filtro-cliente active" data-filtro="todos" onclick="alCambiarFiltroClientes('todos')">Todos</button>
+                    <button type="button" class="filtro-cliente" data-filtro="seguimiento" onclick="alCambiarFiltroClientes('seguimiento')">⚠️ Seguimiento</button>
+                    <button type="button" class="filtro-cliente" data-filtro="aldia" onclick="alCambiarFiltroClientes('aldia')">✓ Al día</button>
+                    <button type="button" class="filtro-cliente" data-filtro="inactivos" onclick="alCambiarFiltroClientes('inactivos')">💤 Inactivos</button>
+                </div>
+                <div class="orden-clientes">
+                    <label for="ordenClientes">Ordenar por</label>
+                    <select id="ordenClientes" onchange="alCambiarOrdenClientes()">
+                        <option value="nombre">Nombre A-Z</option>
+                        <option value="ultimaVisita">Última visita</option>
+                        <option value="diasSinVenir">Días sin venir</option>
+                        <option value="frecuencia">Frecuencia</option>
+                    </select>
+                    <span id="contadorClientes"></span>
+                </div>
+            </div>
+            <div id="listaClientesDirectorio" class="lista-clientes-compacta"></div>
+            <div id="cargaClientes" class="carga-clientes" style="display:none;">Cargando más clientes…</div>
+            <div id="finClientes" class="fin-clientes" style="display:none;"></div>
+        </div>
+
+        <div id="tab-seguimientos" class="contenido-tab-clientes">
+            <div id="panelSeguimientos"></div>
+        </div>
+
+        <div id="tab-ranking" class="contenido-tab-clientes">
+            <div id="panelTopClientes" class="bloque-ranking"></div>
+        </div>
+
+        <div id="tab-respaldo" class="contenido-tab-clientes">
+            <h3 style="font-size:0.9rem; color:var(--text); margin:0 0 6px;">💾 Base de Datos & Respaldo</h3>
+            <p style="color:var(--text-muted); font-size:0.78rem; margin:0;">Descarga una copia, restáurala o exporta el directorio a CSV.</p>
+            <div class="botones-respaldo">
                 <button class="btn-update" onclick="actualizarAplicacion()">🔄 Actualizar App</button>
                 <button class="btn-horario-header" onclick="abrirModalSeguimiento()">⏰ Seguimiento</button>
                 <button class="btn-backup" onclick="descargarBaseDeDatosJSON()">💾 Descargar Copia</button>
                 <button class="btn-restore" onclick="document.getElementById('inputRestaurarBackup').click()">♻️ Restaurar Copia</button>
                 <button class="btn-export" onclick="exportarClientesCSV()">📥 Exportar CSV</button>
             </div>
-        </h2>
-        <p id="contadorClientes" style="color: var(--text-muted); font-size: 0.85rem; margin: 0 0 10px;"></p>
-        <div id="listaClientesDirectorio"></div>
+        </div>
     </div>
     </section>
 </div>
@@ -654,6 +722,14 @@
     })();
     let idRegistroFotoActual = null;
     let clienteNombreGaleriaActual = '';
+
+    const LOTE_CLIENTES = 20;
+    let busquedaClientes = '';
+    let filtroClientes = 'todos';
+    let ordenClientes = 'nombre';
+    let clientesFiltradosActuales = [];
+    let indiceClientesRenderizados = 0;
+    let observadorClientes = null;
 
     const CLAVE_TASA = 'barberia_tasa_v1';
     let tasaCambio = (() => {
@@ -2275,6 +2351,113 @@
         calDiasElem.appendChild(fragmento);
     }
 
+    function badgeClienteHTML(datos) {
+        if (datos.estado === 'seguimiento') return `<span class="badge-cliente tag-alerta-seguimiento">⚠️ ${datos.diasSinVenir}d</span>`;
+        if (datos.estado === 'inactivos') return `<span class="badge-cliente" style="background:#1e293b; color:var(--text-muted);">💤 ${datos.diasSinVenir}d</span>`;
+        if (datos.estado === 'aldia') return `<span class="badge-cliente tag-ok-seguimiento">✓ ${datos.diasSinVenir}d</span>`;
+        return '';
+    }
+
+    function crearTarjetaClienteCompacta(datos) {
+        const item = document.createElement('div');
+        item.className = 'cliente-item-compacto';
+
+        const detalle = datos.diasSinVenir !== null
+            ? `Cada ${datos.frecuenciaDias}d · Visita ${datos.textoUltimaVisita}`
+            : `Cada ${datos.frecuenciaDias}d · Sin atenciones registradas`;
+
+        item.innerHTML = `
+            <div class="avatar-container">
+                <img src="${datos.fotoMostrar}" class="avatar-cliente avatar-cliente-compacto" alt="${escHtml(datos.nombre)}">
+                ${datos.cantFotos > 0 ? `<span class="badge-cant-fotos">${datos.cantFotos}</span>` : ''}
+            </div>
+            <div class="cliente-compacto-info">
+                <div class="cliente-compacto-linea1">
+                    <strong>${escHtml(datos.nombre)}</strong>
+                    ${datos.telefono ? `<small>${escHtml(datos.telefono)}</small>` : ''}
+                </div>
+                <div class="cliente-compacto-linea2">${escHtml(detalle)}</div>
+            </div>
+            <div class="cliente-compacto-acciones">
+                ${badgeClienteHTML(datos)}
+                ${datos.requiereSeguimiento && datos.telefono ? '<button type="button" class="btn-icono-cliente btn-recordar-cliente" title="Recordar por WhatsApp">📱</button>' : ''}
+                <button type="button" class="btn-icono-cliente btn-galeria-cliente" title="Galería de fotos">🖼️</button>
+                <button type="button" class="btn-icono-cliente btn-eliminar-cliente" title="Eliminar cliente">✕</button>
+            </div>
+        `;
+
+        item.querySelector('.avatar-cliente').onclick = () => abrirGaleriaCliente(datos.nombre);
+        item.querySelector('.btn-galeria-cliente').onclick = () => abrirGaleriaCliente(datos.nombre);
+        item.querySelector('.btn-eliminar-cliente').onclick = () => eliminarCliente(datos.id);
+        const btnRecordar = item.querySelector('.btn-recordar-cliente');
+        if (btnRecordar) btnRecordar.onclick = () => enviarSeguimientoWhatsApp(datos.nombre, datos.telefono, datos.diasSinVenir);
+        return item;
+    }
+
+    function actualizarEstadoCargaClientes() {
+        const carga = document.getElementById('cargaClientes');
+        const fin = document.getElementById('finClientes');
+        if (!carga || !fin) return;
+        const hayMas = indiceClientesRenderizados < clientesFiltradosActuales.length;
+        carga.style.display = hayMas ? 'block' : 'none';
+        fin.style.display = hayMas ? 'none' : 'block';
+        fin.textContent = hayMas ? '' : (clientesFiltradosActuales.length ? `✓ Mostrando los ${clientesFiltradosActuales.length} clientes` : '');
+    }
+
+    function cargarMasClientes() {
+        const listaDir = document.getElementById('listaClientesDirectorio');
+        if (!listaDir || indiceClientesRenderizados >= clientesFiltradosActuales.length) {
+            actualizarEstadoCargaClientes();
+            return;
+        }
+        const fragmento = document.createDocumentFragment();
+        const fin = Math.min(indiceClientesRenderizados + LOTE_CLIENTES, clientesFiltradosActuales.length);
+        for (let i = indiceClientesRenderizados; i < fin; i++) {
+            fragmento.appendChild(crearTarjetaClienteCompacta(clientesFiltradosActuales[i]));
+        }
+        listaDir.appendChild(fragmento);
+        indiceClientesRenderizados = fin;
+        actualizarEstadoCargaClientes();
+    }
+
+    function inicializarCargaInfinitaClientes() {
+        const marca = document.getElementById('cargaClientes');
+        if (!marca) return;
+        if (!('IntersectionObserver' in window)) {
+            marca.innerHTML = '<button type="button" class="btn-primary" onclick="cargarMasClientes()">Ver más clientes</button>';
+            return;
+        }
+        if (observadorClientes) observadorClientes.disconnect();
+        observadorClientes = new IntersectionObserver((entradas) => {
+            if (entradas.some(e => e.isIntersecting)) cargarMasClientes();
+        }, { rootMargin: '120px' });
+        observadorClientes.observe(marca);
+    }
+
+    function alCambiarBusquedaClientes() {
+        const input = document.getElementById('buscarClientesDirectorio');
+        busquedaClientes = input ? input.value : '';
+        renderDirectorio();
+    }
+
+    function alCambiarFiltroClientes(filtro) {
+        filtroClientes = filtro;
+        document.querySelectorAll('.filtro-cliente').forEach(btn => btn.classList.toggle('active', btn.dataset.filtro === filtro));
+        renderDirectorio();
+    }
+
+    function alCambiarOrdenClientes() {
+        const select = document.getElementById('ordenClientes');
+        ordenClientes = select ? select.value : 'nombre';
+        renderDirectorio();
+    }
+
+    function cambiarTabClientes(tabId) {
+        document.querySelectorAll('.tab-cliente').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+        document.querySelectorAll('.contenido-tab-clientes').forEach(contenido => contenido.classList.toggle('active', contenido.id === tabId));
+        if (tabId === 'tab-directorio') inicializarCargaInfinitaClientes();
+    }
+
     function renderDirectorio() {
         const datalist = document.getElementById('clientesGuardados');
         const listaDir = document.getElementById('listaClientesDirectorio');
@@ -2282,23 +2465,7 @@
 
         datalist.innerHTML = '';
         listaDir.innerHTML = '';
-
         clientesBD = clientesBD.filter(c => c && typeof c === 'object');
-
-        const totalClientes = clientesBD.filter(c => c.nombre).length;
-        const contadorClientes = document.getElementById('contadorClientes');
-        if (contadorClientes) {
-            contadorClientes.innerHTML = `<strong style="color: var(--accent);">${totalClientes}</strong> ${totalClientes === 1 ? 'cliente registrado' : 'clientes registrados'}`;
-        }
-
-        if (clientesBD.length === 0) {
-            listaDir.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; text-align: center;">No hay clientes guardados aún.</p>';
-            renderPanelSeguimientos([]);
-            renderPanelTopClientes(new Map());
-            return;
-        }
-
-        clientesBD.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
         const ahora = new Date();
         const inicioTrimestre = new Date(ahora.getFullYear(), Math.floor(ahora.getMonth() / 3) * 3, 1);
@@ -2316,6 +2483,7 @@
             }
         });
 
+        const datosClientes = [];
         const listaSeguimiento = [];
 
         clientesBD.forEach(c => {
@@ -2325,75 +2493,82 @@
             option.value = c.nombre;
             datalist.appendChild(option);
 
+            const frecuenciaDias = c.frecuenciaDias || 14;
+            const ultFechaObj = ultimaVisitaPorCliente.get(c.nombre.toLowerCase());
             let textoUltimaVisita = 'Sin atenciones registradas';
             let diasSinVenir = null;
             let requiereSeguimiento = false;
-            let freqDias = c.frecuenciaDias || 14;
+            let estado = 'sinvisita';
 
-            const ultFechaObj = ultimaVisitaPorCliente.get(c.nombre.toLowerCase());
             if (ultFechaObj) {
                 textoUltimaVisita = ultFechaObj.toLocaleDateString();
-
-                const diffTime = Math.abs(ahora - ultFechaObj);
-                diasSinVenir = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-                if (diasSinVenir >= freqDias && diasSinVenir <= maxDiasSeguimiento) {
+                diasSinVenir = Math.floor(Math.abs(ahora - ultFechaObj) / (1000 * 60 * 60 * 24));
+                if (diasSinVenir >= frecuenciaDias && diasSinVenir <= maxDiasSeguimiento) {
                     requiereSeguimiento = true;
+                    estado = 'seguimiento';
                     listaSeguimiento.push({ nombre: c.nombre, telefono: c.telefono || '', dias: diasSinVenir });
-                }
-            }
-
-            const item = document.createElement('div');
-            item.className = 'cliente-item';
-            
-            let htmlStatusSeguimiento = '';
-            if (diasSinVenir !== null) {
-                if (requiereSeguimiento) {
-                    htmlStatusSeguimiento = `<span class="tag-alerta-seguimiento">⚠️ ¡Toca seguimiento! (${diasSinVenir} días sin venir)</span>`;
                 } else if (diasSinVenir > maxDiasSeguimiento) {
-                    htmlStatusSeguimiento = `<span class="tag" style="background:#1e293b; color:var(--text-muted);">Inactivo hace ${diasSinVenir} días</span>`;
+                    estado = 'inactivos';
                 } else {
-                    htmlStatusSeguimiento = `<span class="tag-ok-seguimiento">✓ Al día (${diasSinVenir} días)</span>`;
+                    estado = 'aldia';
                 }
             }
 
             const fotosArr = obtenerFotosCliente(c.nombre);
-            const fotoMostrar = fotosArr.length > 0 ? fotosArr[0] : avatarDefaultSVG;
-            const cantFotos = fotosArr.length;
-
-            item.innerHTML = `
-                <div class="avatar-container">
-                    <img src="${fotoMostrar}" class="avatar-cliente" alt="${escHtml(c.nombre)}">
-                    ${cantFotos > 0 ? `<span class="badge-cant-fotos">${cantFotos}</span>` : ''}
-                </div>
-                <div class="cliente-info-box">
-                    <div class="cliente-header">
-                        <div>
-                            <strong>${escHtml(c.nombre)}</strong> ${c.telefono ? `<small style="color:var(--text-muted);">(${escHtml(c.telefono)})</small>` : ''}<br>
-                            <small style="color: var(--text-muted);">Frecuencia habitual: Cada ${freqDias} días | Última visita: ${textoUltimaVisita}</small>
-                        </div>
-                        <button class="btn-eliminar-cliente" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.85rem;">✕</button>
-                    </div>
-
-                    <div class="cliente-info-extra">
-                        ${htmlStatusSeguimiento}
-                        ${requiereSeguimiento ? `
-                            <button class="btn-ws btn-recordar-cliente">
-                                📱 Recordar por WhatsApp
-                            </button>
-                        ` : ''}
-                    </div>
-                </div>
-            `;
-            item.querySelector('.avatar-cliente').onclick = () => abrirGaleriaCliente(c.nombre);
-            item.querySelector('.btn-eliminar-cliente').onclick = () => eliminarCliente(c.id);
-            const btnRecordar = item.querySelector('.btn-recordar-cliente');
-            if (btnRecordar) btnRecordar.onclick = () => enviarSeguimientoWhatsApp(c.nombre, c.telefono || '', diasSinVenir);
-            listaDir.appendChild(item);
+            datosClientes.push({
+                id: c.id,
+                nombre: c.nombre,
+                telefono: c.telefono || '',
+                frecuenciaDias: frecuenciaDias,
+                textoUltimaVisita: textoUltimaVisita,
+                diasSinVenir: diasSinVenir,
+                estado: estado,
+                requiereSeguimiento: requiereSeguimiento,
+                fotoMostrar: fotosArr.length > 0 ? fotosArr[0] : avatarDefaultSVG,
+                cantFotos: fotosArr.length
+            });
         });
 
         renderPanelSeguimientos(listaSeguimiento);
         renderPanelTopClientes(visitasPorCliente);
+
+        const query = busquedaClientes.trim().toLowerCase();
+        let filtrados = datosClientes.filter(d => {
+            if (query && !d.nombre.toLowerCase().includes(query) && !d.telefono.toLowerCase().includes(query)) return false;
+            if (filtroClientes !== 'todos' && d.estado !== filtroClientes) return false;
+            return true;
+        });
+
+        const porNombre = (a, b) => (a.nombre || '').localeCompare(b.nombre || '');
+        if (ordenClientes === 'ultimaVisita') {
+            filtrados.sort((a, b) => ((b.diasSinVenir === null ? -1 : 100000 - b.diasSinVenir) - (a.diasSinVenir === null ? -1 : 100000 - a.diasSinVenir)) || porNombre(a, b));
+        } else if (ordenClientes === 'diasSinVenir') {
+            filtrados.sort((a, b) => ((b.diasSinVenir === null ? -1 : b.diasSinVenir) - (a.diasSinVenir === null ? -1 : a.diasSinVenir)) || porNombre(a, b));
+        } else if (ordenClientes === 'frecuencia') {
+            filtrados.sort((a, b) => a.frecuenciaDias - b.frecuenciaDias || porNombre(a, b));
+        } else {
+            filtrados.sort(porNombre);
+        }
+
+        const contador = document.getElementById('contadorClientes');
+        if (contador) {
+            contador.innerHTML = filtrados.length === datosClientes.length
+                ? `<strong style="color:var(--accent);">${filtrados.length}</strong> ${filtrados.length === 1 ? 'cliente' : 'clientes'}`
+                : `<strong style="color:var(--accent);">${filtrados.length}</strong> de ${datosClientes.length} clientes`;
+        }
+
+        clientesFiltradosActuales = filtrados;
+        indiceClientesRenderizados = 0;
+        listaDir.innerHTML = '';
+
+        if (filtrados.length === 0) {
+            listaDir.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem; text-align:center;">${datosClientes.length === 0 ? 'No hay clientes guardados aún.' : 'No hay clientes con esos filtros.'}</p>`;
+            actualizarEstadoCargaClientes();
+            return;
+        }
+
+        cargarMasClientes();
+        inicializarCargaInfinitaClientes();
     }
 
     function renderPanelSeguimientos(lista) {
