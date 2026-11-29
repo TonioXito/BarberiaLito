@@ -767,6 +767,10 @@
         if (!tasa) return '';
         return ` ≈ Bs ${formatearNumero((Number(montoUSD) || 0) * tasa.valor)}`;
     }
+    function montoEnBs(montoUSD, tasa = tasaCambio) {
+        if (!tasa) return '';
+        return `Bs ${formatearNumero((Number(montoUSD) || 0) * tasa.valor)}`;
+    }
     function lineaTasaRecibo(tasa = tasaCambio) {
         if (!tasa) return '';
         return `\n💱 Tasa: ${formatearNumero(tasa.valor)} Bs/$ (${fechaTasaLegible(tasa.fechaISO)})`;
@@ -793,7 +797,7 @@
         '',
         '👤 *Cliente:* {cliente}',
         '📅 *Fecha:* {fecha}',
-        '💰 *Precio Servicio:* ${monto}{monto_bs}',
+        '💰 *Precio Servicio:* {monto_bs}',
         '',
         '{detalle_pago}{linea_tasa}',
         '',
@@ -805,7 +809,11 @@
         '¡Gracias por tu preferencia! 🙌'
     ].join('\n');
 
-    let plantillaRecibo = localStorage.getItem('barberia_plantilla_recibo') || PLANTILLA_RECIBO_DEFAULT;
+    function normalizarPlantillaRecibo(texto) {
+        return String(texto || '')
+            .replaceAll('💰 *Precio Servicio:* ${monto}{monto_bs}', '💰 *Precio Servicio:* {monto_bs}');
+    }
+    let plantillaRecibo = normalizarPlantillaRecibo(localStorage.getItem('barberia_plantilla_recibo') || PLANTILLA_RECIBO_DEFAULT);
 
     const PLANTILLA_SEGUIMIENTO_DEFAULT = [
         '¡Hola {nombre}! 👋✂️',
@@ -1152,7 +1160,7 @@
                 registros = nuevosRegistros;
 
                 if (typeof datos.plantillaRecibo === 'string' && datos.plantillaRecibo.trim()) {
-                    plantillaRecibo = datos.plantillaRecibo;
+                    plantillaRecibo = normalizarPlantillaRecibo(datos.plantillaRecibo);
                     try {
                         if (plantillaRecibo === PLANTILLA_RECIBO_DEFAULT) {
                             localStorage.removeItem('barberia_plantilla_recibo');
@@ -1287,7 +1295,7 @@
     }
 
     function guardarPlantillaRecibo() {
-        plantillaRecibo = document.getElementById('textoPlantillaRecibo').value.trim() || PLANTILLA_RECIBO_DEFAULT;
+        plantillaRecibo = normalizarPlantillaRecibo(document.getElementById('textoPlantillaRecibo').value.trim() || PLANTILLA_RECIBO_DEFAULT);
         try {
             if (plantillaRecibo === PLANTILLA_RECIBO_DEFAULT) {
                 localStorage.removeItem('barberia_plantilla_recibo');
@@ -1977,11 +1985,11 @@
 
         let detallePago = '';
         if (r.estadoPago === 'Pagado') {
-            detallePago = `✅ *PAGO COMPLETO (100%)* — $${montoVal.toFixed(2)}${equivalenciaBs(montoVal, tasaPago)}`;
+            detallePago = `✅ *PAGO COMPLETO (100%)* — ${montoEnBs(montoVal, tasaPago)}`;
         } else if (r.estadoPago === 'Abono') {
-            detallePago = `🟡 *ABONADO:* $${abonoVal.toFixed(2)}${equivalenciaBs(abonoVal, tasaAbono)}\n📌 *RESTA POR PAGAR:* $${restaVal.toFixed(2)}${equivalenciaBs(restaVal, tasaCambio)}`;
+            detallePago = `🟡 *ABONADO:* ${montoEnBs(abonoVal, tasaAbono)}\n📌 *RESTA POR PAGAR:* ${montoEnBs(restaVal, tasaCambio)}`;
         } else {
-            detallePago = `❌ *PENDIENTE DE PAGO* — $${montoVal.toFixed(2)}${equivalenciaBs(montoVal, tasaCambio)}`;
+            detallePago = `❌ *PENDIENTE DE PAGO* — ${montoEnBs(montoVal, tasaCambio)}`;
         }
 
         const texto = plantillaRecibo
@@ -1990,9 +1998,9 @@
             .replaceAll('{monto}', montoVal.toFixed(2))
             .replaceAll('{abono}', abonoVal.toFixed(2))
             .replaceAll('{resta}', restaVal.toFixed(2))
-            .replaceAll('{monto_bs}', equivalenciaBs(montoVal, tasaPago))
-            .replaceAll('{abono_bs}', equivalenciaBs(abonoVal, tasaAbono))
-            .replaceAll('{resta_bs}', equivalenciaBs(restaVal, tasaCambio))
+            .replaceAll('{monto_bs}', montoEnBs(montoVal, tasaPago))
+            .replaceAll('{abono_bs}', montoEnBs(abonoVal, tasaAbono))
+            .replaceAll('{resta_bs}', montoEnBs(restaVal, tasaCambio))
             .replaceAll('{tasa}', tasaPago ? formatearNumero(tasaPago.valor) : '')
             .replaceAll('{fecha_tasa}', tasaPago ? fechaTasaLegible(tasaPago.fechaISO) : '')
             .replaceAll('{tasa_abono}', r.abonoTasa ? formatearNumero(r.abonoTasa.valor) : '')
