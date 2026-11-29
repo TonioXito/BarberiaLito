@@ -1977,11 +1977,11 @@
 
         let detallePago = '';
         if (r.estadoPago === 'Pagado') {
-            detallePago = `✅ *PAGO COMPLETO (100%)*`;
+            detallePago = `✅ *PAGO COMPLETO (100%)* — $${montoVal.toFixed(2)}${equivalenciaBs(montoVal, tasaPago)}`;
         } else if (r.estadoPago === 'Abono') {
             detallePago = `🟡 *ABONADO:* $${abonoVal.toFixed(2)}${equivalenciaBs(abonoVal, tasaAbono)}\n📌 *RESTA POR PAGAR:* $${restaVal.toFixed(2)}${equivalenciaBs(restaVal, tasaCambio)}`;
         } else {
-            detallePago = `❌ *PENDIENTE DE PAGO*`;
+            detallePago = `❌ *PENDIENTE DE PAGO* — $${montoVal.toFixed(2)}${equivalenciaBs(montoVal, tasaCambio)}`;
         }
 
         const texto = plantillaRecibo
